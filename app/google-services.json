@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "766471582376",
+    "project_id": "artapp-8cf32",
+    "storage_bucket": "artapp-8cf32.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:766471582376:android:cc3d57f4c7eb8b2b40489d",
+        "android_client_info": {
+          "package_name": "com.example.myartapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1rXcrX8bJXX8OExGUVACEWp1Tpuj2-Ts"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
