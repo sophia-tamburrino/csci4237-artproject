@@ -73,9 +73,8 @@ class ArtworkViewModel(app: Application) : AndroidViewModel(app) {
                                     title = art.title.orEmpty(),
                                     artist = art.artistDisplay.orEmpty(),
                                     url = "$iiif/${art.imageId}/full/400,/0/default.jpg",
-                                    desc = HtmlCompat
-                                        .fromHtml(art.description.orEmpty(), HtmlCompat.FROM_HTML_MODE_COMPACT)
-                                        .toString().trim()
+                                    worth = (art.id % 1000).toDouble() + 50.0,
+                                    desc = art.description.orEmpty()
                                 ),
                                 dist
                             )

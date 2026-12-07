@@ -31,10 +31,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +71,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
@@ -82,8 +90,10 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.ServerValue
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.database.database
+import java.io.File
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -155,6 +165,10 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
+
+        Spacer(Modifier.height(30.dp))
+
+        //maybe here have a toggle for remembering credentials?
 
         Spacer(Modifier.height(30.dp))
 
@@ -306,7 +320,7 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
 
                         //make a new artprofile with default values
                         val user =
-                            ArtProfile(username = username, artlist = emptyList(), score = 0.0)
+                            ArtProfile(username = username, artlist = emptyMap(), score = 0.0)
 
                         // Here, add the new user to the database.
                         val userRef = Firebase.database.getReference("artProfiles")
@@ -364,6 +378,7 @@ enum class Destination (
 //main page with the nav bar
 @Composable
 fun HomeScaffold(onSignOut: () -> Unit) {
+    val context = LocalContext.current
     val tabNavController = rememberNavController()   // separate controller
     val backStackEntry by tabNavController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -413,7 +428,57 @@ fun HomeScaffold(onSignOut: () -> Unit) {
                     vm = artworkViewModel,
                     onConfirm = { match ->
                         // next step: calculate points, upload photo, save to Firestore
-                        tabNavController.navigate(Destination.PROFILE.route)
+                        // "match" is the users selected artwork
+                        // call the current user, update their artlist
+                        val email = Firebase.auth.currentUser?.email
+                        Firebase.database.getReference("artProfiles")
+                            .orderByChild("username").equalTo(email).get()
+                            .addOnSuccessListener { snapshot ->
+                                val child = snapshot.children.firstOrNull()
+                                if (child == null) {
+                                    Log.e("Collect", "No profile found for $email")
+                                    Toast.makeText(context, "Profile not found", Toast.LENGTH_SHORT).show()
+                                    return@addOnSuccessListener
+                                }
+
+                                val art = match.artwork
+                                val updates = mapOf<String, Any>(
+                                    "artlist/${art.id}" to art,
+                                    "score" to ServerValue.increment(art.worth.toDouble())
+                                )
+                                child.ref.updateChildren(updates)
+                                    .addOnSuccessListener {
+                                        Toast.makeText(context, "Added to your artlist & points updated!", Toast.LENGTH_SHORT).show()
+                                        tabNavController.navigate(Destination.PROFILE.route)
+                                    }
+                                    .addOnFailureListener {
+                                        Log.e("Collect", "Update failed", it)
+                                        Toast.makeText(context, "Failed to update artlist", Toast.LENGTH_SHORT).show()
+                                    }
+                            }
+                            .addOnFailureListener {
+                                Log.e("Collect", "Query failed", it)
+                                Toast.makeText(context, "Couldn't find your profile", Toast.LENGTH_SHORT).show()
+                            }
+//                        val ref = Firebase.database.getReference("artProfiles")
+//                        //the Firebase.auth.currentUser should be the user's email
+//                        ref.orderByChild("username").equalTo(Firebase.auth.currentUser?.email).get()
+//                            .addOnSuccessListener { snapshot ->
+//                                val child = snapshot.children.firstOrNull() ?: return@addOnSuccessListener
+//                                //points: match.artwork.worth
+//                                val profile = child.getValue(ArtProfile::class.java)
+//                                val updatedList = profile?.artlist?.plus(match.artwork)
+//                                val updatedScore = profile?.score?.plus(match.artwork.worth)
+//                                child.ref.child("artlist").setValue(updatedList)
+//                                child.ref.child("score").setValue(updatedScore)
+//                                    .addOnSuccessListener {
+//                                        Toast.makeText(context, "Added to your artlist & points updated!", Toast.LENGTH_SHORT).show()
+//                                    }
+//                                    .addOnFailureListener {
+//                                        Toast.makeText(context, "Failed to update artlist", Toast.LENGTH_SHORT).show()
+//                                    }
+//                            }
+//                        tabNavController.navigate(Destination.PROFILE.route)
                     }
                 )
             }
@@ -460,6 +525,27 @@ fun UploadScreen(
             }
         }
 
+        //one section for a camera photo and one section for an uploaded photo
+        val context = LocalContext.current
+        var photoUri by remember { mutableStateOf<Uri?>(null) }
+
+        val takePicture = rememberLauncherForActivityResult(
+            ActivityResultContracts.TakePicture()
+        ) { success ->
+            if (success) {
+                photoUri?.let {onPhotoPicked(it)}
+            }
+        }
+
+
+        Button(onClick = {
+            val file = File.createTempFile("artwork_", ".jpg", context.cacheDir)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            photoUri = uri
+            takePicture.launch(uri)
+        }) { Text("Take photo")
+        }
+
         OutlinedButton(onClick = {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }) {
@@ -474,12 +560,286 @@ fun UploadScreen(
 
 @Composable
 fun LeaderboardScreen() {
-    Text("Leaderboard!")
+    val context = LocalContext.current
+    var profiles by remember { mutableStateOf<List<ArtProfile>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        val ref = Firebase.database.getReference("artProfiles")
+        ref.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val list = mutableListOf<ArtProfile>()
+                for (child in snapshot.children) {
+                    val profile = child.getValue(ArtProfile::class.java)
+                    if (profile != null) {
+                        list.add(profile)
+                    }
+                }
+                profiles = list.sortedByDescending { it.score }
+                isLoading = false
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                isLoading = false
+                Toast.makeText(context, "Failed to load leaderboard: ${error.message}", Toast.LENGTH_SHORT).show()
+            }
+        })
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(32.dp))
+        Text(
+            text = "Leaderboard",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else if (profiles.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("No users found on the leaderboard yet.", style = MaterialTheme.typography.bodyMedium)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(profiles) { index, profile ->
+                    val rank = index + 1
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = when (rank) {
+                                        1 -> MaterialTheme.colorScheme.primary
+                                        2 -> MaterialTheme.colorScheme.secondary
+                                        3 -> MaterialTheme.colorScheme.tertiary
+                                        else -> MaterialTheme.colorScheme.surfaceVariant
+                                    },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = "#$rank",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (rank <= 3) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                Column {
+                                    Text(
+                                        text = profile.username.ifBlank { "Anonymous" },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "${profile.artlist.size} artworks collected",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "${profile.score.toInt()} pts",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
 fun ProfileScreen(onSignOut: () -> Unit) {
-    Text("Profile")
+    val context = LocalContext.current
+    val email = Firebase.auth.currentUser?.email ?: "User"
+
+    var username by remember { mutableStateOf(email) }
+    var score by remember { mutableStateOf(0.0) }
+    var artworks by remember { mutableStateOf<List<Artwork>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(email) {
+        val ref = Firebase.database.getReference("artProfiles")
+        ref.orderByChild("username").equalTo(email).get()
+            .addOnSuccessListener { snapshot ->
+                isLoading = false
+                val child = snapshot.children.firstOrNull()
+                if (child != null) {
+                    val profile = child.getValue(ArtProfile::class.java)
+                    if (profile != null) {
+                        username = profile.username.ifBlank { email }
+                        score = profile.score
+                        artworks = profile.artlist.values.toList()
+                    }
+                }
+            }
+            .addOnFailureListener {
+                isLoading = false
+                Toast.makeText(context, "Failed to load profile", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // Username at the top
+        Text(
+            text = username,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Points below username
+        Text(
+            text = "Points: ${score.toInt()}",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "My Artworks",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.align(Alignment.Start)
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else if (artworks.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No artworks collected yet. Explore the Points Guide to add some!",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        } else {
+            // All of their artworks displayed side by side (horizontally scrolling row)
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(artworks) { artwork ->
+                    Card(
+                        modifier = Modifier
+                            .width(180.dp)
+                            .fillMaxHeight(),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(8.dp)
+                        ) {
+                            if (artwork.url.isNotBlank()) {
+                                AsyncImage(
+                                    model = artwork.url,
+                                    contentDescription = artwork.title,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(130.dp)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                            Text(
+                                text = artwork.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1
+                            )
+                            if (artwork.artist.isNotBlank()) {
+                                Text(
+                                    text = artwork.artist,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
+                            Text(
+                                text = "Worth: ${artwork.worth}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onSignOut,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Sign Out")
+        }
+    }
 }
 
 //helper functions for analyzing the artwork
@@ -533,7 +893,7 @@ fun AnalyzeScreen(vm: ArtworkViewModel, onConfirm: (Match) -> Unit) {
                 enabled = query.isNotBlank() && state !is AnalyzeState.Loading
             ) { Text("Find matches") }
         }
-
+         //the actual matching process with pallete that goes to match.kt
         when (state) {
             is AnalyzeState.Loading -> item { CircularProgressIndicator() }
             is AnalyzeState.Error -> item { Text(state.message, color = MaterialTheme.colorScheme.error) }
@@ -562,7 +922,11 @@ fun AnalyzeScreen(vm: ArtworkViewModel, onConfirm: (Match) -> Unit) {
                     vm.selected?.let { sel ->
                         Text(sel.artwork.desc.ifBlank { "No description available." })
                         Spacer(Modifier.height(8.dp))
-                        Button(onClick = { onConfirm(sel) }) { Text("Add to my collection") }
+                        Button(onClick = {
+                            // here, we update the user's profile with a list of artworks they've added to their collection.
+
+                            onConfirm(sel) //brings to profile page
+                        }) { Text("Add to my collection") }
                     }
                 }
             }
