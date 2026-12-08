@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="app_name">mi aplicación de arte</string>
+    <string name="login">Iniciar sesión</string>
+    <string name="email">Correo electrónico</string>
+    <string name="password">Contraseña</string>
+    <string name="remembercreds">recordar credencial</string>
+    <string name="confirm">Confirmar contraseña</string>
+    <string name="register">Registrarse</string>
+    <string name="registration">Crear cuenta</string>
+    <string name="submit">Enviar</string>
+    <string name="upload">Subir</string>
+    <string name="profile">Perfil</string>
+    <string name="leaders">Clasificación</string>
+    <string name="discover">Descubrir</string>
+    <string name="collect">¡Colecciona una obra de arte!</string>
+    <string name="nophoto">Ninguna foto seleccionada</string>
+    <string name="takephoto">Tomar foto</string>
+    <string name="identify">Identificar foto</string>
+    <string name="myart">Mis obras de arte</string>
+    <string name="noart">Aún no has coleccionado ninguna obra.</string>
+    <string name="placard">Título o artista (de la cartela):</string>
+    <string name="matches">Buscar coincidencias</string>
+    <string name="add">Añadir a mi colección</string>
+    <string name="guide">Guía de descubrimiento de arte y puntos</string>
+    <string name="aic">Buscar en el Art Institute of Chicago…</string>
+    <string name="search">Buscar</string>
+
+</resources>

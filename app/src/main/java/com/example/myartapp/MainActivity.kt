@@ -47,6 +47,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -86,7 +87,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.palette.graphics.Palette
 import coil.compose.AsyncImage
+import com.example.myartapp.ui.theme.DeepInk
 import com.example.myartapp.ui.theme.MyArtAppTheme
+import com.example.myartapp.ui.theme.Sage
 import kotlinx.coroutines.launch
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -105,7 +108,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyArtAppTheme {
-                AppNavigationScreen()
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    AppNavigationScreen()
+                }
             }
         }
     }
@@ -132,6 +137,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
     // Disable interactions while network calls are in progress
     val isFormValid = username.isNotBlank() && password.isNotBlank() && !isLoading
 
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -139,8 +145,19 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
+        Spacer(Modifier.height(50.dp))
         //replace every string
         Text(stringResource(R.string.login), style = MaterialTheme.typography.headlineMedium)
+
+
+        Spacer(Modifier.height(40.dp))
+
+        Icon(
+            painter = painterResource(R.drawable.baseline_brush_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.size(72.dp)
+        )
 
         Spacer(Modifier.height(40.dp))
 
@@ -175,7 +192,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
 
         //maybe here have a toggle for remembering credentials?
         var rememberCreds by remember { mutableStateOf(false) }
-
+        Text(stringResource(R.string.remembercreds))
         Switch(
             checked = rememberCreds,
             onCheckedChange = {
@@ -265,7 +282,16 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
+        Spacer(Modifier.height(50.dp))
         Text(stringResource(R.string.registration), style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(40.dp))
+
+        Icon(
+            painter = painterResource(R.drawable.baseline_brush_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.size(72.dp)
+        )
 
         Spacer(Modifier.height(40.dp))
 
@@ -401,6 +427,7 @@ fun HomeScaffold(onSignOut: () -> Unit) {
     val currentRoute = backStackEntry?.destination?.route
     val artworkViewModel: ArtworkViewModel = viewModel()
 
+
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -422,7 +449,13 @@ fun HomeScaffold(onSignOut: () -> Unit) {
                             modifier = Modifier.size(24.dp),
                             tint = Color.Unspecified
                         ) },
-                        label = { Text(destination.label) }
+                        label = { Text(destination.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = DeepInk,
+                            selectedTextColor = DeepInk,
+                            indicatorColor = Sage
+                        )
+
                     )
                 }
             }
@@ -527,6 +560,7 @@ fun UploadScreen(
         }
     }
 
+
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -598,7 +632,7 @@ fun LeaderboardScreen() {
 
             override fun onCancelled(error: DatabaseError) {
                 isLoading = false
-                Toast.makeText(context, "Failed to load leaderboard: ${error.message}", Toast.LENGTH_SHORT).show()
+                //Toast.makeText(context, "Failed to load leaderboard: ${error.message}", Toast.LENGTH_SHORT).show()
             }
         })
     }
@@ -714,6 +748,7 @@ fun ProfileScreen(onSignOut: () -> Unit) {
     var score by remember { mutableStateOf(0.0) }
     var artworks by remember { mutableStateOf<List<Artwork>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+
 
     LaunchedEffect(email) {
         val ref = Firebase.database.getReference("artProfiles")

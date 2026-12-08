@@ -2,33 +2,20 @@ package com.example.myartapp.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.example.myartapp.R
 
 // Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+val FacultyGlyphic = FontFamily(Font(R.font.faculty_glyphic_regular, FontWeight.Normal))
+
+val AppTypography = Typography(
+    headlineMedium = TextStyle(fontFamily = FacultyGlyphic, fontSize = 28.sp),
+    headlineSmall = TextStyle(fontFamily = FacultyGlyphic, fontSize = 24.sp),
+    titleLarge = TextStyle(fontFamily = FacultyGlyphic, fontSize = 22.sp),
+    titleMedium = TextStyle(fontFamily = FacultyGlyphic, fontSize = 18.sp),
+    labelLarge = TextStyle(fontFamily = FacultyGlyphic, fontSize = 14.sp)  // buttons, nav labels
+    // bodyLarge/bodyMedium stay as the default font for readability
 )
