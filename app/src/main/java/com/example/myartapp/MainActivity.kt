@@ -50,6 +50,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -67,6 +68,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -119,7 +121,9 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
     var username by remember {
         mutableStateOf(prefs.getString("username", "") ?: "")
     }
-    var password by remember { mutableStateOf("") }
+    var password by remember {
+        mutableStateOf(prefs.getString("password", "") ?: "")
+    }
     var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -135,7 +139,8 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Text("Login", style = MaterialTheme.typography.headlineMedium)
+        //replace every string
+        Text(stringResource(R.string.login), style = MaterialTheme.typography.headlineMedium)
 
         Spacer(Modifier.height(40.dp))
 
@@ -145,7 +150,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
                 username = it
                 error = null
             },
-            label = { Text("Email") },
+            label = { Text(stringResource(R.string.email)) },
             singleLine = true,
             enabled = !isLoading,
             modifier = Modifier.fillMaxWidth()
@@ -159,7 +164,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
                 password = it
                 error = null
             },
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.password)) },
             singleLine = true,
             enabled = !isLoading,
             visualTransformation = PasswordVisualTransformation(),
@@ -169,6 +174,15 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
         Spacer(Modifier.height(30.dp))
 
         //maybe here have a toggle for remembering credentials?
+        var rememberCreds by remember { mutableStateOf(false) }
+
+        Switch(
+            checked = rememberCreds,
+            onCheckedChange = {
+                //remember credentials
+                rememberCreds = it
+            }
+        )
 
         Spacer(Modifier.height(30.dp))
 
@@ -183,9 +197,14 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
                         val cleanEmail = username.trim()
                         AuthRepository.login(cleanEmail, password)
 
-                        // Save to SharedPreferences only upon successful login
-                        prefs.edit { putString("username", cleanEmail) }
-
+                        if (rememberCreds) { //if the user wants to remember these credentials for next time
+                            prefs.edit { putString("username", cleanEmail) }
+                            prefs.edit { putString("password", password) } //is this safe prob not
+                        }
+                        else {
+                            prefs.edit { putString("username", "") }
+                            prefs.edit { putString("password", "") }
+                        }
                         onLoginSuccess()
                     } catch (e: Exception) {
                         error = e.message ?: "Login failed"
@@ -197,7 +216,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
             enabled = isFormValid,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Login")
+            Text(stringResource(R.string.login))
         }
 
         Spacer(Modifier.height(20.dp))
@@ -206,7 +225,7 @@ fun LoginScreen(onLoginSuccess: () -> Unit,
         Button(
             { onRegister() }
         ) {
-            Text("Register")
+            Text(stringResource(R.string.register))
         }
 
         if (isLoading) {
@@ -246,7 +265,7 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Text("Register Account", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.registration), style = MaterialTheme.typography.headlineMedium)
 
         Spacer(Modifier.height(40.dp))
 
@@ -256,7 +275,7 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
                 username = it
                 error = null
             },
-            label = { Text("Email") },
+            label = { Text(stringResource(R.string.email)) },
             singleLine = true,
             enabled = !isLoading,
             modifier = Modifier.fillMaxWidth()
@@ -270,7 +289,7 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
                 password = it
                 error = null
             },
-            label = { Text("Password") },
+            label = { Text(stringResource(R.string.password)) },
             singleLine = true,
             enabled = !isLoading,
             visualTransformation = PasswordVisualTransformation(),
@@ -285,7 +304,7 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
                 password_confirm = it
                 error = null
             },
-            label = { Text("Confirm Password") },
+            label = { Text(stringResource(R.string.confirm)) },
             singleLine = true,
             enabled = !isLoading,
             visualTransformation = PasswordVisualTransformation(),
@@ -315,8 +334,6 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
                         val cleanEmail = username.trim()
                         AuthRepository.register(cleanEmail, password)
 
-                        // Save to SharedPreferences upon successful registration
-                        prefs.edit { putString("username", cleanEmail) }
 
                         //make a new artprofile with default values
                         val user =
@@ -347,7 +364,7 @@ fun Registration(onRegistrationSuccess: () -> Unit) {
             enabled = isFormValid,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Submit Registration")
+            Text(stringResource(R.string.confirm))
         }
 
         if (isLoading) {
@@ -494,16 +511,28 @@ fun UploadScreen(
     onPhotoPicked: (Uri) -> Unit,
     onAnalyze: () -> Unit
 ) {
+    val context = LocalContext.current
+    var tempPhotoUri by remember { mutableStateOf<Uri?>(null) }
+
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> if (uri != null) onPhotoPicked(uri) }
+
+    val takePicture = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success && tempPhotoUri != null) {
+            onPhotoPicked(tempPhotoUri!!)
+            onAnalyze()
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
     ) {
-        Text("Collect an artwork", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.collect), style = MaterialTheme.typography.headlineSmall)
 
         Box(
             modifier = Modifier
@@ -521,29 +550,17 @@ fun UploadScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Text("No photo selected")
+                Text(stringResource(R.string.nophoto))
             }
         }
-
-        //one section for a camera photo and one section for an uploaded photo
-        val context = LocalContext.current
-        var photoUri by remember { mutableStateOf<Uri?>(null) }
-
-        val takePicture = rememberLauncherForActivityResult(
-            ActivityResultContracts.TakePicture()
-        ) { success ->
-            if (success) {
-                photoUri?.let {onPhotoPicked(it)}
-            }
-        }
-
 
         Button(onClick = {
             val file = File.createTempFile("artwork_", ".jpg", context.cacheDir)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            photoUri = uri
+            tempPhotoUri = uri
             takePicture.launch(uri)
-        }) { Text("Take photo")
+        }) {
+            Text(stringResource(R.string.takephoto))
         }
 
         OutlinedButton(onClick = {
@@ -553,7 +570,7 @@ fun UploadScreen(
         }
 
         Button(onClick = onAnalyze, enabled = photoUri != null) {
-            Text("Identify artwork")
+            Text(stringResource(R.string.identify))
         }
     }
 }
@@ -594,7 +611,7 @@ fun LeaderboardScreen() {
     ) {
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            text = "Leaderboard",
+            text = stringResource(R.string.leaders),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
@@ -616,7 +633,7 @@ fun LeaderboardScreen() {
                     .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                Text("No users found on the leaderboard yet.", style = MaterialTheme.typography.bodyMedium)
+                Text("No users found on the leaderboard yet.", style = MaterialTheme.typography.bodyMedium) //will have enough test data to avoid
             }
         } else {
             LazyColumn(
@@ -746,7 +763,7 @@ fun ProfileScreen(onSignOut: () -> Unit) {
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "My Artworks",
+            text = stringResource(R.string.myart),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.align(Alignment.Start)
         )
@@ -770,7 +787,7 @@ fun ProfileScreen(onSignOut: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No artworks collected yet. Explore the Points Guide to add some!",
+                    text = stringResource(R.string.noart),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -846,14 +863,11 @@ fun ProfileScreen(onSignOut: () -> Unit) {
 fun topSwatches(bitmap: Bitmap): List<Palette.Swatch> =
     Palette.from(bitmap).maximumColorCount(16).generate()
         .swatches.sortedByDescending { it.population }.take(5)
-
 private fun labDistance(c1: Int, c2: Int): Double {
     val a = DoubleArray(3); val b = DoubleArray(3)
     ColorUtils.colorToLAB(c1, a); ColorUtils.colorToLAB(c2, b)
     return sqrt((a[0]-b[0]).pow(2) + (a[1]-b[1]).pow(2) + (a[2]-b[2]).pow(2))
 }
-
-/** Lower = more similar. Weighted by how much of the image each user color covers. */
 fun paletteDistance(user: List<Palette.Swatch>, candidate: List<Palette.Swatch>): Double {
     if (user.isEmpty() || candidate.isEmpty()) return Double.MAX_VALUE
     val total = user.sumOf { it.population }.toDouble()
@@ -882,7 +896,7 @@ fun AnalyzeScreen(vm: ArtworkViewModel, onConfirm: (Match) -> Unit) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Title or artist (from the placard)") },
+                label = { Text(stringResource(R.string.placard)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -891,7 +905,7 @@ fun AnalyzeScreen(vm: ArtworkViewModel, onConfirm: (Match) -> Unit) {
             Button(
                 onClick = { vm.analyze(query) },
                 enabled = query.isNotBlank() && state !is AnalyzeState.Loading
-            ) { Text("Find matches") }
+            ) { Text(stringResource(R.string.matches)) }
         }
          //the actual matching process with pallete that goes to match.kt
         when (state) {
@@ -924,9 +938,8 @@ fun AnalyzeScreen(vm: ArtworkViewModel, onConfirm: (Match) -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         Button(onClick = {
                             // here, we update the user's profile with a list of artworks they've added to their collection.
-
                             onConfirm(sel) //brings to profile page
-                        }) { Text("Add to my collection") }
+                        }) { Text(stringResource(R.string.add)) }
                     }
                 }
             }

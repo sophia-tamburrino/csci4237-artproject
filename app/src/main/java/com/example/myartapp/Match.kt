@@ -38,6 +38,7 @@ class ArtworkViewModel(app: Application) : AndroidViewModel(app) {
     fun setPhoto(uri: Uri?) { photoUri = uri; analyzeState = AnalyzeState.Idle; selected = null }
     fun select(match: Match) { selected = match }
 
+    //for loading the bitmap used in analyzing the top 3 artworks
     private suspend fun loadBitmap(data: Any): Bitmap? {
         val request = ImageRequest.Builder(getApplication())
             .data(data)
@@ -48,15 +49,15 @@ class ArtworkViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun analyze(query: String) {
-        val uri = photoUri ?: return
+        val uri = photoUri ?: return //users photo
         viewModelScope.launch {
             analyzeState = AnalyzeState.Loading
             try {
-                val response = ArticClient.api.search(query)
+                val response = ArticClient.api.search(query) // finding a written match on artic api with user query
                 val iiif = response.config?.iiifUrl ?: "https://www.artic.edu/iiif/2"
                 val userBitmap = loadBitmap(uri)
                     ?: return@launch run { analyzeState = AnalyzeState.Error("Couldn't read your photo") }
-                val userSwatches = withContext(Dispatchers.Default) { topSwatches(userBitmap) }
+                val userSwatches = withContext(Dispatchers.Default) { topSwatches(userBitmap) } //top swatches finds art with similar color palletes
 
                 val matches = response.data
                     .filter { !it.imageId.isNullOrBlank() }
@@ -74,7 +75,13 @@ class ArtworkViewModel(app: Application) : AndroidViewModel(app) {
                                     artist = art.artistDisplay.orEmpty(),
                                     url = "$iiif/${art.imageId}/full/400,/0/default.jpg",
                                     worth = (art.id % 1000).toDouble() + 50.0,
-                                    desc = art.description.orEmpty()
+                                    desc = art.description.orEmpty() //for stripping html and json leftovers
+                                        .replace(Regex("<[^>]*>"), "")
+                                        .replace("\\n", " ")
+                                        .replace("\\t", " ")
+                                        .replace("\\\"", "\"")
+                                        .replace(Regex("\\s+"), " ")
+                                        .trim()
                                 ),
                                 dist
                             )

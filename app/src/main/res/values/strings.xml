@@ -1,3 +1,33 @@
 <resources>
     <string name="app_name">MyArtApp</string>
+    <string name="login">Login</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="confirm">Confirm Password</string>
+    <string name="register">Register</string>
+    <string name="registration">Register Account</string>
+    <string name="submit">Submit</string>
+
+    <!--- for tabs! -->
+    <string name="upload">Upload</string>
+    <string name="profile">Profile</string>
+    <string name="leaders">Leaderboard</string>
+    <string name="discover">Discover</string>
+
+    <string name="collect">Collect an Artwork!</string>
+    <string name="nophoto">No Photo Selected</string>
+    <string name="takephoto">Take Photo</string>
+    <string name="identify">Identify Photo</string>
+
+    <string name="myart">My Artworks</string>
+    <string name="noart">No artworks collected yet. Explore the Points Guide to add some!</string>
+
+    <string name="placard">Title or artist (from the placard): </string>
+    <string name="matches">Find Matches</string>
+    <string name="add">Add to my Collection</string>
+
+    <string name="guide">Art Discovery and Points Guide</string>
+    <string name="aic">Search Art Institute of Chicago…</string>
+    <string name="search">Search</string>
+
 </resources>

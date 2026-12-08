@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,7 @@ fun PointsGuideScreen() {
             .padding(16.dp)
     ) {
         Spacer(modifier = Modifier.height(32.dp))
-        Text("Art Discovery & Points Guide", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.guide), style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(12.dp))
 
         // Search Bar
@@ -45,7 +46,7 @@ fun PointsGuideScreen() {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = { Text("Search Art Institute of Chicago...") },
+                label = { Text(stringResource(R.string.aic)) },
                 singleLine = true,
                 modifier = Modifier
                     .weight(1f)
@@ -70,7 +71,7 @@ fun PointsGuideScreen() {
                 },
                 enabled = searchQuery.isNotBlank() && !isLoading
             ) {
-                Text("Search")
+                Text(stringResource(R.string.search))
             }
         }
 
